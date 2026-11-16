@@ -34,12 +34,25 @@ try {
     assert.equal(await page.locator('h1').count(), 1);
     assert.equal(await page.locator('.project-card').count(), 5);
     assert.equal(await page.evaluate(() => document.fonts.check('500 20px Manrope')), true);
-    assert.equal(await page.getByRole('button', { name: 'Play animation', exact: true }).count(), 1);
   });
   await page.screenshot({ path: 'test-results/desktop-dark.png', fullPage: true });
   await page.screenshot({ path: 'test-results/desktop-hero.png' });
-  const neuralImage = await page.locator('#neural-canvas').evaluate(canvas => canvas.toDataURL());
   await a11y('Dark theme WCAG A/AA scan');
+
+  await check('Hero disciplines change the artwork without enabling motion', async () => {
+    assert.equal(await page.getByRole('button', { name: 'Play animation', exact: true }).count(), 1);
+    const initial = await page.locator('#neural-canvas').evaluate(canvas => canvas.toDataURL());
+    await page.getByRole('button', { name: 'Voice', exact: true }).click();
+    assert.equal(await page.locator('#field-title').innerText(), 'Voice');
+    assert.equal(await page.getByRole('button', { name: 'Voice', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.notEqual(initial, await page.locator('#neural-canvas').evaluate(canvas => canvas.toDataURL()));
+    await page.getByRole('button', { name: 'Language', exact: true }).click();
+  });
+  await check('Animation toggle plays and pauses', async () => {
+    await page.getByRole('button', { name: 'Play animation', exact: true }).click();
+    await page.getByRole('button', { name: 'Pause animation', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'Play animation', exact: true }).count(), 1);
+  });
 
   await check('All five case studies open, close, and restore focus', async () => {
     for (const name of ['AI Mentor', 'AI Tutor', 'AI Analysis', 'Voice Call Bot', 'Tamil STT']) {
@@ -56,24 +69,18 @@ try {
   await page.getByRole('button', { name: 'Explore AI Mentor', exact: true }).click();
   await page.screenshot({ path: 'test-results/project-dialog.png' });
   await a11y('Project dialog WCAG A/AA scan');
+  await check('Case-study navigation moves between projects and preserves dismissal', async () => {
+    await page.getByRole('button', { name: 'Next project, AI Tutor', exact: true }).click();
+    assert.equal(await page.locator('#project-dialog-title').innerText(), 'AI Tutor');
+    assert.equal(await page.locator('#dialog-position').innerText(), '02 / 05');
+    assert.equal(await page.locator('#project-dialog-title').evaluate(element => element === document.activeElement), true);
+    await page.getByRole('button', { name: 'Previous project, AI Mentor', exact: true }).click();
+    assert.equal(await page.locator('#project-dialog-title').innerText(), 'AI Mentor');
+    await page.getByRole('button', { name: 'Previous project, Tamil STT', exact: true }).click();
+    assert.equal(await page.locator('#project-dialog-title').innerText(), 'Tamil STT');
+  });
   await page.keyboard.press('Escape');
 
-  await check('Project filters show the right projects', async () => {
-    await page.getByRole('button', { name: 'Voice & language', exact: true }).click();
-    assert.equal(await page.locator('.project-card').count(), 4);
-    assert.equal(await page.locator('#work-count').innerText(), '4 MATCHING PROJECTS');
-    await page.getByRole('button', { name: 'Applied AI', exact: true }).click();
-    assert.equal(await page.locator('.project-card').count(), 3);
-    assert.equal(await page.getByRole('button', { name: 'Applied AI', exact: true }).getAttribute('aria-pressed'), 'true');
-    await page.getByRole('button', { name: /All work/ }).click();
-    assert.equal(await page.locator('.project-card').count(), 5);
-  });
-
-  await check('Service accordion exposes the matching details', async () => {
-    await page.locator('.service').nth(1).locator('summary').click();
-    assert.equal(await page.locator('.service').nth(1).evaluate(el => el.open), true);
-    assert.equal(await page.locator('.service').nth(0).evaluate(el => el.open), false);
-  });
   await check('Theme preference survives reload', async () => {
     await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
     await page.reload({ waitUntil: 'networkidle' });
@@ -91,30 +98,6 @@ try {
     assert.match(await page.locator('.toast').innerText(), /copied/);
     await page.locator('.toast').waitFor({ state: 'hidden' });
   });
-  await check('Project brief validates and constructs an email draft', async () => {
-    await page.getByRole('button', { name: 'Have a project? Put a brief together' }).click();
-    assert.equal(await page.locator('#brief-dialog').evaluate(dialog => dialog.open), true);
-    assert.equal(await page.locator('#brief-form').evaluate(form => form.checkValidity()), false);
-    await page.getByLabel('Your name', { exact: true }).fill('Portfolio Test');
-    await page.getByLabel('Email address', { exact: true }).fill('test@example.com');
-    await page.getByLabel('A little about your project').fill('I would like to build a voice application.');
-    // Capture the email URL without launching a mail client or sending anything.
-    await page.evaluate(() => {
-      const original = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
-        if (this.protocol === 'mailto:') { window.__emailDraft = this.href; return; }
-        return original.call(this);
-      };
-    });
-    await page.getByRole('button', { name: 'Continue in email' }).click();
-    const draft = await page.evaluate(() => window.__emailDraft);
-    assert.ok(draft.startsWith('mailto:dhanushamsanathan@gmail.com?'));
-    assert.match(decodeURIComponent(draft), /I would like to build a voice application/);
-    assert.match(decodeURIComponent(draft), /test@example.com/);
-  });
-  await a11y('Project brief WCAG A/AA scan');
-  await page.keyboard.press('Escape');
-
   await check('Resume download returns a real PDF', async () => {
     const response = await context.request.get(`${baseURL}/Dhanush-Resume.pdf`);
     assert.equal(response.status(), 200);
@@ -133,6 +116,7 @@ try {
       const layout = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, overflow: [...document.querySelectorAll('main *,header,footer')].filter(el => getComputedStyle(el).position !== 'absolute' && el.getBoundingClientRect().right > innerWidth + 1).slice(0, 10).map(el => el.className) }));
       assert.ok(layout.document <= width, JSON.stringify(layout));
       if ([390, 768].includes(width)) await page.screenshot({ path: `test-results/${width === 390 ? 'mobile' : 'tablet'}.png`, fullPage: true });
+      if (width === 390) await page.screenshot({ path: 'test-results/mobile-hero.png' });
     });
   }
 
@@ -140,7 +124,7 @@ try {
   await check('Mobile navigation opens, selects a section, and closes', async () => {
     await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
     assert.equal(await page.locator('#mobile-nav').evaluate(nav => nav.inert), false);
-    await page.locator('#mobile-nav').getByRole('link', { name: /Selected work/ }).click();
+    await page.locator('#mobile-nav').getByRole('link', { name: 'Work', exact: true }).click();
     assert.equal(await page.getByRole('button', { name: 'Open navigation', exact: true }).getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator('#mobile-nav').evaluate(nav => nav.inert), true);
     await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
@@ -148,14 +132,16 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Open navigation', exact: true }).getAttribute('aria-expanded'), 'false');
   });
   await a11y('Mobile WCAG A/AA scan');
-  await check('Reduced motion stays paused; animation toggle works', async () => {
-    const button = page.getByRole('button', { name: 'Play animation', exact: true });
-    await button.click();
-    assert.equal(await page.getByRole('button', { name: 'Pause animation', exact: true }).count(), 1);
-    await page.getByRole('button', { name: 'Pause animation', exact: true }).click();
-    assert.equal(await page.getByRole('button', { name: 'Play animation', exact: true }).count(), 1);
+  await check('Mobile projects and case study fit the viewport', async () => {
+    assert.equal(await page.locator('.project-card').count(), 5);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.getByRole('button', { name: 'Explore Tamil STT', exact: true }).click();
+    assert.equal(await page.locator('#project-dialog-title').innerText(), 'Tamil STT');
+    assert.ok(await page.locator('#project-dialog').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth));
+    await page.screenshot({ path: 'test-results/mobile-case-study.png' });
   });
-
+  await a11y('Mobile case study WCAG A/AA scan');
+  await page.keyboard.press('Escape');
   const noJsPage = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await check('Core content and contact work without JavaScript', async () => {
     await noJsPage.goto(baseURL);
@@ -168,11 +154,11 @@ try {
 
   await check('No browser errors or failed local resources', async () => assert.deepEqual(errors, []));
 
-  // Export an original social image from the site's own type and canvas artwork.
+  // Export an original social image in the site's own type.
   const social = await context.newPage();
   await social.setViewportSize({ width: 1200, height: 630 });
   await social.goto(baseURL, { waitUntil: 'networkidle' });
-  await social.setContent(`<html><head><style>@font-face{font-family:Manrope;src:url('${baseURL}/fonts/manrope-latin.woff2')}@font-face{font-family:Instrument;src:url('${baseURL}/fonts/instrument-serif-italic-latin.woff2');font-style:italic}*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#151713;color:#eeeee6;font-family:Manrope,sans-serif;padding:48px 60px;position:relative;overflow:hidden}.top{display:flex;justify-content:space-between;border-bottom:1px solid #33372d;padding-bottom:25px}.brand{font-size:28px;font-weight:800;letter-spacing:-1px}.brand span{color:#d5f48a}.label{font-size:11px;letter-spacing:2px;color:#a4a89b;margin-top:12px}h1{font-size:83px;font-weight:500;letter-spacing:-5px;line-height:1.07;margin:46px 0 23px;position:relative;z-index:2}em{font-family:Instrument,serif;font-weight:400;color:#d5f48a;font-size:1.17em}p{font-size:13px;color:#a4a89b;letter-spacing:.3px}img{position:absolute;width:495px;right:15px;top:130px}.bottom{position:absolute;bottom:35px;left:60px;right:60px;border-top:1px solid #33372d;padding-top:16px;display:flex;justify-content:space-between;font-size:9px;color:#a4a89b;letter-spacing:1.3px}</style></head><body><div class="top"><div class="brand">dhanush<span>.</span></div><div class="label">AI / ML ENGINEER & FREELANCE DEVELOPER</div></div><h1>Intelligence,<br>built for the<br><em>real world.</em></h1><p>Voice. Vision. Language. Thoughtful engineering.</p><img src="${neuralImage}" alt=""/><div class="bottom"><span>DHANUSH AMSANATHAN</span><span>CHENNAI, INDIA · BUILDING FOR EVERYWHERE</span></div></body></html>`);
+  await social.setContent(`<html><head><style>@font-face{font-family:Manrope;src:url('${baseURL}/fonts/manrope-latin.woff2')}*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#0e0f0d;color:#ededea;font-family:Manrope,sans-serif;padding:72px 80px;display:flex;flex-direction:column;justify-content:space-between}.brand{font-size:30px;font-weight:700;letter-spacing:-1px}.brand span{color:#c8f27a}h1{font-size:76px;font-weight:600;letter-spacing:-3px;line-height:1.05;margin:0}h1 span{color:#9b9e96}.foot{display:flex;justify-content:space-between;font-size:20px;color:#9b9e96}</style></head><body><div class="brand">dhanush<span>.</span></div><h1>Hi, I’m Dhanush.<br><span>I build AI that works<br>in the real world.</span></h1><div class="foot"><span>AI/ML Engineer & Freelance Developer</span><span>Chennai, India</span></div></body></html>`);
   await social.evaluate(() => document.fonts.ready);
   await social.screenshot({ path: 'test-results/social-preview.png' });
   await social.close();

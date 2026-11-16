@@ -6,6 +6,8 @@ const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}" /></svg>`;
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
+const titleCase = (value) => value.toLowerCase().replace(/(^|[\s/])([a-z])/g, (_, start, letter) => start + letter.toUpperCase()).replace(/\bAi\b/g, 'AI');
+
 const wave = (count, scale = 1) => Array.from({ length: count }, (_, index) => {
   const envelope = Math.sin((index / (count - 1)) * Math.PI);
   const height = (5 + Math.abs(Math.sin(index * 1.8) * Math.cos(index * 0.37)) * 48 * envelope) * scale;
@@ -23,42 +25,20 @@ const artwork = {
 const visualClasses = { 'ai-mentor': 'mentor', 'ai-tutor': 'tutor', 'ai-analysis': 'analysis', 'voice-call-bot': 'voice', 'stt-tamil': 'tamil' };
 const grid = $('#projects-grid');
 
-function renderProjects(filter = 'all') {
-  const visibleProjects = projects.filter(project => filter === 'all' || project.filters.includes(filter));
-  grid.innerHTML = visibleProjects.map((project, index) => `
-    <article class="project-card ${project.id === 'ai-mentor' && filter === 'all' ? 'featured' : ''}" style="animation-delay:${index * 35}ms">
-      <div class="project-visual visual-${visualClasses[project.id]}" aria-hidden="true">
-        <div class="visual-label"><span>PROJECT ${project.number} / ${escapeHtml(project.name.toUpperCase())}</span><span>SYSTEM SKETCH</span></div>
-        ${artwork[project.id]}
-      </div>
-      <div class="project-body">
-        <div class="project-category"><span>${project.number}</span>${escapeHtml(project.category)}</div>
-        <h3>${escapeHtml(project.headline).replace('\n', '<br />')}</h3>
-        <p>${escapeHtml(project.description)}</p>
-        <div class="project-stack">${project.stack.slice(0, 4).map(tech => `<span>${escapeHtml(tech)}</span>`).join('')}</div>
-        <div class="project-bottom"><span class="project-name">${escapeHtml(project.name)}</span><button class="project-open" data-project="${project.id}" aria-label="Explore ${escapeHtml(project.name)}">Explore project ${icon('up-right')}</button></div>
-      </div>
-    </article>
-  `).join('');
-  $('#work-count').textContent = `${visibleProjects.length} ${filter === 'all' ? 'SELECTED' : 'MATCHING'} PROJECT${visibleProjects.length === 1 ? '' : 'S'}`;
-}
-
-renderProjects();
-
-$$('[data-filter]').forEach(button => {
-  button.addEventListener('click', () => {
-    $$('[data-filter]').forEach(item => {
-      const active = item === button;
-      item.classList.toggle('is-active', active);
-      item.setAttribute('aria-pressed', String(active));
-    });
-    renderProjects(button.dataset.filter);
-  });
-});
+grid.innerHTML = projects.map(project => `
+  <article class="tile project-card project-${project.id}">
+    <div class="project-visual visual-${visualClasses[project.id]}" aria-hidden="true">${artwork[project.id]}</div>
+    <div class="project-body">
+      <p class="project-category">${escapeHtml(titleCase(project.category))}</p>
+      <h3>${escapeHtml(project.name)}</h3>
+      <p>${escapeHtml(project.description)}</p>
+    </div>
+    <button class="project-open" data-project="${project.id}" aria-label="Explore ${escapeHtml(project.name)}">${icon('up-right')}</button>
+  </article>
+`).join('');
 
 // Native dialogs retain keyboard focus and restore it to their opener on close.
 const projectDialog = $('#project-dialog');
-const briefDialog = $('#brief-dialog');
 let lastDialogTrigger = null;
 
 function openDialog(dialog, trigger) {
@@ -69,17 +49,15 @@ function openDialog(dialog, trigger) {
   $('.dialog-close', dialog).focus({ preventScroll: true });
 }
 
-$$('dialog').forEach(dialog => {
-  $('.dialog-close', dialog).addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
-  });
-  dialog.addEventListener('close', () => {
-    document.body.classList.remove('modal-open');
-    if (lastDialogTrigger?.isConnected) lastDialogTrigger.focus({ preventScroll: true });
-  });
+$('.dialog-close', projectDialog).addEventListener('click', () => projectDialog.close());
+projectDialog.addEventListener('click', event => {
+  if (event.target !== projectDialog) return;
+  const bounds = projectDialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) projectDialog.close();
+});
+projectDialog.addEventListener('close', () => {
+  document.body.classList.remove('modal-open');
+  if (lastDialogTrigger?.isConnected) lastDialogTrigger.focus({ preventScroll: true });
 });
 
 function projectUrlLink(url, label) {
@@ -87,8 +65,30 @@ function projectUrlLink(url, label) {
   try {
     const validated = new URL(url);
     if (validated.protocol !== 'https:') return '';
-    return `<a class="button button-secondary" href="${escapeHtml(validated.href)}" target="_blank" rel="noopener noreferrer">${label} ${icon('up-right')}</a>`;
+    return `<a class="button button-ghost" href="${escapeHtml(validated.href)}" target="_blank" rel="noopener noreferrer">${label} ${icon('up-right')}</a>`;
   } catch { return ''; }
+}
+
+function renderProjectDetails(project) {
+  const index = projects.indexOf(project);
+  const previous = projects[(index + projects.length - 1) % projects.length];
+  const next = projects[(index + 1) % projects.length];
+  $('#dialog-position').textContent = `${project.number} / 0${projects.length}`;
+  $('#project-dialog-content').innerHTML = `
+    <div class="dialog-cover project-visual visual-${visualClasses[project.id]}" aria-hidden="true">${artwork[project.id]}</div>
+    <div class="dialog-hero">
+      <p class="project-category">${escapeHtml(titleCase(project.category))}</p>
+      <h2 id="project-dialog-title" tabindex="-1">${escapeHtml(project.name)}</h2>
+      <p class="dialog-description">${escapeHtml(project.description)}</p>
+      <dl class="dialog-meta"><div><dt>Context</dt><dd>${escapeHtml(project.context)}</dd></div><div><dt>My focus</dt><dd>${escapeHtml(project.role)}</dd></div></dl>
+    </div>
+    <section class="case-section"><h3>The problem</h3><p>${escapeHtml(project.challenge)}</p></section>
+    <section class="case-section"><h3>The approach</h3><p>${escapeHtml(project.approach)}</p></section>
+    <section class="case-section"><h3>What went into it</h3><ul>${project.highlights.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></section>
+    <ul class="project-stack" aria-label="Technologies">${project.stack.map(tech => `<li>${escapeHtml(tech)}</li>`).join('')}</ul>
+    <p class="case-takeaway">${escapeHtml(project.takeaway)}</p>
+    <div class="dialog-actions"><a class="button button-primary" href="mailto:${profile.email}?subject=${encodeURIComponent(`Let's build something like ${project.name}`)}">Discuss a similar project ${icon('up-right')}</a>${projectUrlLink(project.liveUrl, 'Visit project')}${projectUrlLink(project.sourceUrl, 'View source')}</div>
+    <nav class="case-navigation" aria-label="Browse case studies"><button data-case="${previous.id}" aria-label="Previous project, ${escapeHtml(previous.name)}"><span>← Previous</span><strong>${escapeHtml(previous.name)}</strong></button><button data-case="${next.id}" aria-label="Next project, ${escapeHtml(next.name)}"><span>Next →</span><strong>${escapeHtml(next.name)}</strong></button></nav>`;
 }
 
 grid.addEventListener('click', event => {
@@ -96,33 +96,18 @@ grid.addEventListener('click', event => {
   if (!trigger) return;
   const project = projects.find(item => item.id === trigger.dataset.project);
   if (!project) return;
-  $('#project-dialog-content').innerHTML = `
-    <div class="dialog-hero"><p class="eyebrow">PROJECT ${project.number} / ${escapeHtml(project.category)}</p><h2 id="project-dialog-title">${escapeHtml(project.name)}</h2><p class="dialog-description">${escapeHtml(project.description)}</p><dl class="dialog-meta"><div><dt>CONTEXT</dt><dd>${escapeHtml(project.context)}</dd></div><div><dt>MY FOCUS</dt><dd>${escapeHtml(project.role)}</dd></div></dl></div>
-    <div class="dialog-main"><section class="case-section"><h3>The problem</h3><p>${escapeHtml(project.challenge)}</p></section><section class="case-section"><h3>The approach</h3><p>${escapeHtml(project.approach)}</p></section><div class="case-pipeline" aria-label="System stages">${project.pipeline.map((step, index) => `<span><b>0${index + 1}</b>${escapeHtml(step)}</span>`).join('')}</div><section class="case-section"><h3>What went into it</h3><ul>${project.highlights.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></section><div class="project-stack">${project.stack.map(tech => `<span>${escapeHtml(tech)}</span>`).join('')}</div><div class="case-takeaway"><p class="eyebrow">THE ENGINEERING DETAIL</p><p>${escapeHtml(project.takeaway)}</p></div><div class="dialog-actions"><a class="button button-primary" href="mailto:${profile.email}?subject=${encodeURIComponent(`Let's build something like ${project.name}`)}">Discuss a similar project ${icon('up-right')}</a>${projectUrlLink(project.liveUrl, 'Visit project')}${projectUrlLink(project.sourceUrl, 'View source')}</div></div>`;
+  renderProjectDetails(project);
   openDialog(projectDialog, trigger);
 });
 
-$('#open-brief').addEventListener('click', event => openDialog(briefDialog, event.currentTarget));
-$('#brief-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  if (!form.reportValidity()) return;
-  const data = new FormData(form);
-  const name = String(data.get('name')).trim();
-  const message = String(data.get('message')).trim();
-  if (!name || !message) {
-    $('.form-status', form).textContent = 'Please add your name and a short description of the project.';
-    return;
-  }
-  const subject = `${data.get('service')} — project enquiry from ${name}`;
-  const body = `Hi Dhanush,\n\n${message}\n\nProject type: ${data.get('service')}\n\n${name}\n${data.get('email')}`;
-  const mailto = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  const link = document.createElement('a');
-  link.href = mailto;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  $('.form-status', form).textContent = `Your email draft is ready to open. If your email app doesn’t launch, email ${profile.email} directly. Your brief remains here.`;
+projectDialog.addEventListener('click', event => {
+  const trigger = event.target.closest('[data-case]');
+  if (!trigger) return;
+  const project = projects.find(item => item.id === trigger.dataset.case);
+  if (!project) return;
+  renderProjectDetails(project);
+  projectDialog.scrollTop = 0;
+  $('#project-dialog-title').focus({ preventScroll: true });
 });
 
 // Mobile navigation remains a normal set of links; Escape closes the disclosure.
@@ -145,7 +130,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('click', event => {
   if (!event.target.closest('.site-header')) setMenu(false);
 });
-window.matchMedia('(min-width: 681px)').addEventListener('change', event => {
+window.matchMedia('(min-width: 721px)').addEventListener('change', event => {
   if (event.matches) setMenu(false);
 });
 
@@ -155,7 +140,7 @@ function syncThemeButton() {
   const dark = document.documentElement.dataset.theme === 'dark';
   themeButton.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
   themeButton.innerHTML = icon(dark ? 'sun' : 'moon');
-  $('meta[name="theme-color"]').content = dark ? '#151713' : '#f4f3ed';
+  $('meta[name="theme-color"]').content = dark ? '#0e0f0d' : '#fafaf8';
 }
 syncThemeButton();
 themeButton.addEventListener('click', () => {
@@ -176,7 +161,7 @@ function showToast(message) {
 $('.copy-email').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(profile.email);
-    showToast('Email address copied. Let’s make something good.');
+    showToast('Email address copied.');
   } catch {
     // Keep the visible address selectable when clipboard access is unavailable.
     const selection = window.getSelection();
@@ -226,7 +211,7 @@ function createNeuralField() {
     const x = Math.cos(theta) * radius;
     const z = Math.sin(theta) * radius;
     const distortion = 1 + .105 * Math.sin(y * 6 + theta * .09);
-    points.push({ x: x * distortion, y, z: z * distortion, size: index % 11 === 0 ? 1.6 : .9 });
+    points.push({ x: x * distortion, y, z: z * distortion, currentX: x * distortion, currentY: y, currentZ: z * distortion, index, size: index % 11 === 0 ? 1.6 : .9 });
   }
   let width = 0;
   let height = 0;
@@ -234,6 +219,7 @@ function createNeuralField() {
   let paused = motionPreference.matches;
   let visible = true;
   let angle = .7;
+  let field = 'language';
   let pointer = { x: 0, y: 0 };
   let smoothPointer = { x: 0, y: 0 };
   let lastFrame = 0;
@@ -252,14 +238,35 @@ function createNeuralField() {
     const radius = Math.min(width * .365, height * .405);
     smoothPointer.x += (pointer.x - smoothPointer.x) * .045;
     smoothPointer.y += (pointer.y - smoothPointer.y) * .045;
-    const a = angle + smoothPointer.x * .28;
-    const tilt = -.22 + smoothPointer.y * .2;
+    const a = (field === 'language' ? angle : field === 'vision' ? .35 + Math.sin(angle * .3) * .12 : .02) + smoothPointer.x * .28;
+    const tilt = (field === 'vision' ? .2 : field === 'voice' ? 0 : -.22) + smoothPointer.y * .2;
     const cosA = Math.cos(a), sinA = Math.sin(a), cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
     const projected = points.map(point => {
-      const rx = point.x * cosA - point.z * sinA;
-      const rz = point.x * sinA + point.z * cosA;
-      const ry = point.y * cosTilt - rz * sinTilt;
-      const z = point.y * sinTilt + rz * cosTilt;
+      let targetX = point.x, targetY = point.y, targetZ = point.z;
+      if (field === 'voice') {
+        const column = point.index % 150;
+        const band = Math.floor(point.index / 150);
+        const position = column / 149;
+        const envelope = Math.sin(position * Math.PI) ** .8;
+        targetX = (position - .5) * 2.65;
+        targetY = Math.sin(position * Math.PI * 4 + angle * 3 + band * .07) * envelope * .55 + (band / 11 - .5) * .26;
+        targetZ = (band / 11 - .5) * .35;
+      } else if (field === 'vision') {
+        const column = point.index % 45;
+        const row = Math.floor(point.index / 45);
+        targetX = (column / 44 - .5) * 2.15;
+        targetY = (row / 39 - .5) * 1.75;
+        const distance = Math.hypot(targetX, targetY);
+        targetZ = Math.cos(distance * 4.5 - angle * .7) * .22 + Math.exp(-distance * distance * 3) * .48;
+      }
+      const blend = paused ? 1 : .075;
+      point.currentX += (targetX - point.currentX) * blend;
+      point.currentY += (targetY - point.currentY) * blend;
+      point.currentZ += (targetZ - point.currentZ) * blend;
+      const rx = point.currentX * cosA - point.currentZ * sinA;
+      const rz = point.currentX * sinA + point.currentZ * cosA;
+      const ry = point.currentY * cosTilt - rz * sinTilt;
+      const z = point.currentY * sinTilt + rz * cosTilt;
       const perspective = 3.8 / (3.8 - z * .33);
       return { x: width / 2 + rx * radius * perspective, y: height / 2 + ry * radius * perspective, z, size: point.size * perspective };
     }).sort((left, right) => left.z - right.z);
@@ -267,7 +274,8 @@ function createNeuralField() {
     projected.forEach(point => {
       const depth = (point.z + 1.15) / 2.3;
       const alpha = .14 + depth * .7;
-      context.fillStyle = light ? `rgba(66, 95, 37, ${alpha})` : `rgba(${Math.round(150 + depth * 65)}, ${Math.round(172 + depth * 65)}, ${Math.round(107 + depth * 37)}, ${alpha})`;
+      const rgb = field === 'voice' ? (light ? '126, 76, 31' : '234, 187, 139') : field === 'vision' ? (light ? '50, 94, 122' : '161, 208, 233') : (light ? '66, 95, 37' : `${Math.round(150 + depth * 65)}, ${Math.round(172 + depth * 65)}, ${Math.round(107 + depth * 37)}`);
+      context.fillStyle = `rgba(${rgb}, ${alpha})`;
       context.beginPath();
       context.arc(point.x, point.y, point.size * (.6 + depth * .55), 0, Math.PI * 2);
       context.fill();
@@ -322,6 +330,27 @@ function createNeuralField() {
   });
   stage.addEventListener('pointerleave', () => { pointer = { x: 0, y: 0 }; });
   button.addEventListener('click', () => { paused = !paused; syncButton(); updateAnimation(); });
+  const fieldCopy = {
+    voice: { title: 'Voice', note: 'From sound to understanding.' },
+    vision: { title: 'Vision', note: 'From pixels to perspective.' },
+    language: { title: 'Language', note: 'From context to meaning.' },
+  };
+  $$('[data-field]').forEach(control => {
+    control.addEventListener('click', () => {
+      field = control.dataset.field;
+      const copy = fieldCopy[field];
+      $('#field-title').textContent = copy.title;
+      $('#field-note').textContent = copy.note;
+      $('.neural-art').dataset.field = field;
+      canvas.dataset.field = field;
+      $$('[data-field]', $('.field-controls')).forEach(item => {
+        const active = item === control;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-pressed', String(active));
+      });
+      updateAnimation();
+    });
+  });
   motionPreference.addEventListener('change', event => { paused = event.matches; syncButton(); updateAnimation(); });
   document.addEventListener('visibilitychange', updateAnimation);
   syncButton();
