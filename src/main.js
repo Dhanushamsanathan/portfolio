@@ -6,40 +6,57 @@ const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}" /></svg>`;
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]);
-const titleCase = (value) => value.toLowerCase().replace(/(^|[\s/])([a-z])/g, (_, start, letter) => start + letter.toUpperCase()).replace(/\bAi\b/g, 'AI');
-
-const wave = (count, scale = 1) => Array.from({ length: count }, (_, index) => {
-  const envelope = Math.sin((index / (count - 1)) * Math.PI);
-  const height = (5 + Math.abs(Math.sin(index * 1.8) * Math.cos(index * 0.37)) * 48 * envelope) * scale;
-  return `<i style="--bar:${height.toFixed(1)}px"></i>`;
-}).join('');
-
-const artwork = {
-  'ai-mentor': `<div class="mentor-sheet"><div class="mini-header"><span class="mini-brand">${icon('star')} AI Mentor</span><span>THE PRACTICE ROOM</span></div><div class="mentor-title">Practice makes<br />progress.</div><p class="mentor-subtitle">A space to try, reflect, and improve.</p><div class="mentor-wave">${wave(39)}</div><div class="mentor-bottom"><span>VOICE ROLEPLAY</span><span class="mini-mic">${icon('mic')}</span><span>GUIDED FEEDBACK</span></div></div><div class="mentor-float">${icon('check')} EVERY CONVERSATION COUNTS</div>`,
-  'ai-tutor': `<div class="tutor-scene"><svg class="rotocopter" viewBox="0 0 140 180" fill="none" aria-hidden="true"><path d="M70 80 32 28 9 43l47 56Z" fill="#b4c78c" stroke="#73835e"/><path d="m70 80 38-52 23 15-47 56Z" fill="#e0ce95" stroke="#a3915f"/><path d="m56 84 28 0-2 65H58Z" fill="#e5ddc7" stroke="#a39173"/><path d="M70 87v59M58 143h24" stroke="#a39173" stroke-dasharray="3 3"/><path d="M64 151v12h12v-12" stroke="#61717c" stroke-width="3"/><ellipse cx="70" cy="173" rx="25" ry="3" fill="#a9b2b4" opacity=".3"/><path d="M15 110C-1 78 21 16 68 13m-6-5 6 5-7 6M126 65c15 32-7 62-25 66m3-7-3 7 8 2" stroke="#8a9aa4" stroke-dasharray="3 3"/></svg><div class="tutor-steps"><span><b>01</b> Observe</span><span class="active"><b>02</b> Explore</span><span><b>03</b> Understand</span></div><span class="vision-tag">CAMERA-AWARE LEARNING</span></div>`,
-  'ai-analysis': `<div class="analysis-sheet"><div class="mini-header"><span class="mini-brand">${icon('code')} AI Analysis</span><span>FROM SIGNAL TO INSIGHT</span></div><div class="analysis-chart">${[25, 42, 30, 52, 39, 58, 44, 66, 53, 61].map(height => `<i style="--bar:${height}px"></i>`).join('')}</div><div class="analysis-row"><span>CONVERSATIONS</span><span>Transcribed ↗</span></div><div class="analysis-row"><span>EVALUATION</span><span>Structured ↗</span></div><div class="analysis-row"><span>INSIGHTS</span><span>Consolidated ↗</span></div></div><div class="analysis-float">A CLEARER PICTURE.</div>`,
-  'voice-call-bot': `<svg class="voice-path" viewBox="0 0 500 280" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M80 90H160L250 140l90 65h85M110 245l140-105L380 35" stroke="#617c58" stroke-dasharray="3 5"/></svg><div class="call-orbit"></div><div class="call-core">${icon('phone')}</div><span class="voice-node node-left">01 / CONNECT</span><span class="voice-node node-right">02 / CONVERSE</span><span class="voice-node node-bottom">NATURAL CONVERSATIONS. REAL PHONE LINES.</span>`,
-  'stt-tamil': `<div class="tamil-panel"><div class="mini-header"><span class="mini-brand">Tamil STT</span><span>LANGUAGE, AS IT IS SPOKEN.</span></div><div class="tamil-type"><span lang="ta">வணக்கம்</span> / hello.</div><div class="tamil-wave">${wave(65, .48)}</div><div class="tamil-caption"><span>TAMIL + ENGLISH</span><span>AUDIO → TEXT</span></div></div><div class="tamil-float">chitti-whisper-1</div>`,
-};
-
-const visualClasses = { 'ai-mentor': 'mentor', 'ai-tutor': 'tutor', 'ai-analysis': 'analysis', 'voice-call-bot': 'voice', 'stt-tamil': 'tamil' };
 const grid = $('#projects-grid');
 
-grid.innerHTML = projects.map(project => `
-  <article class="tile project-card project-${project.id}">
-    <div class="project-visual visual-${visualClasses[project.id]}" aria-hidden="true">${artwork[project.id]}</div>
-    <div class="project-body">
-      <p class="project-category">${escapeHtml(titleCase(project.category))}</p>
+// The practice example uses authored replies and feedback. No learner data or API calls.
+const replies = [
+  { line: 'Let me show you our premium plan.', feedback: 'You moved to pricing before learning why the first tool failed. Ask what got in the team’s way.' },
+  { line: 'What stopped your team from using it?', feedback: 'Good discovery question. Give the buyer time to explain, then use their answer to decide what to demonstrate.' },
+  { line: 'Our tool is much easier to use.', feedback: 'Ease of use is a guess. The issue could have been training, time or integration. Ask for an example first.' },
+];
+
+function featuredMentor(project) {
+  return `<article class="project-card feature">
+    <div class="feature-copy">
+      <p class="project-category">Voice AI · LMES Academy</p>
       <h3>${escapeHtml(project.name)}</h3>
-      <p>${escapeHtml(project.description)}</p>
+      <p>I lead the team building a practice room for sales calls. Reps rehearse with a voice agent or a peer, then review feedback for each stage of the conversation.</p>
+      <button class="case-link" data-project="ai-mentor" aria-label="Explore AI Mentor">Read the case study ${icon('up-right')}</button>
     </div>
+    <div class="practice">
+      <p class="sample-label">Scripted roleplay and feedback</p>
+      <blockquote>“We tried a similar tool last year. Nobody on my team used it.”</blockquote>
+      <fieldset>
+        <legend>How would you respond?</legend>
+        ${replies.map(({line}, i) => `<button data-reply="${i}" aria-pressed="false">${line}</button>`).join('')}
+      </fieldset>
+      <p class="coach" aria-live="polite"></p>
+    </div>
+  </article>`;
+}
+
+grid.innerHTML = projects.map(project => {
+  if (project.id === 'ai-mentor') return featuredMentor(project);
+  return `<article class="project-card entry">
+    <div class="project-identity">
+      <h3>${escapeHtml(project.name)}</h3>
+      <p class="tech-line">${project.stack.slice(0,3).map(escapeHtml).join(' · ')}</p>
+    </div>
+    <p class="project-summary">${escapeHtml(project.summary)}</p>
     <button class="project-open" data-project="${project.id}" aria-label="Explore ${escapeHtml(project.name)}">${icon('up-right')}</button>
-  </article>
-`).join('');
+  </article>`;
+}).join('');
+
+const choices = $$('[data-reply]', grid);
+choices.forEach(choice => choice.addEventListener('click', () => {
+  choices.forEach(item => item.setAttribute('aria-pressed', String(item === choice)));
+  $('.coach', grid).textContent = replies[Number(choice.dataset.reply)].feedback;
+}));
 
 // Native dialogs retain keyboard focus and restore it to their opener on close.
 const projectDialog = $('#project-dialog');
 let lastDialogTrigger = null;
+let returnHash = location.hash;
 
 function openDialog(dialog, trigger) {
   lastDialogTrigger = trigger || document.activeElement;
@@ -57,6 +74,12 @@ projectDialog.addEventListener('click', event => {
 });
 projectDialog.addEventListener('close', () => {
   document.body.classList.remove('modal-open');
+  const url = new URL(location.href);
+  if (url.searchParams.has('project')) {
+    url.searchParams.delete('project');
+    url.hash = returnHash;
+    history.replaceState(history.state, '', url);
+  }
   if (lastDialogTrigger?.isConnected) lastDialogTrigger.focus({ preventScroll: true });
 });
 
@@ -69,17 +92,88 @@ function projectUrlLink(url, label) {
   } catch { return ''; }
 }
 
+// Case links work on static hosts and survive reloads without a routing library.
+function caseURL(id) {
+  const url = new URL(location.href);
+  url.searchParams.set('project', id);
+  url.hash = '';
+  return url;
+}
+
+const transcriptViews = [
+  {
+    label: 'As spoken',
+    text: '<span lang="ta">நாளைக்கு</span> <mark>meeting link</mark> <span lang="ta">அனுப்ப முடியுமா?</span>',
+    note: 'The speaker switches to English for two words, then finishes the question in Tamil.',
+  },
+  {
+    label: 'Romanized',
+    text: '<span lang="ta-Latn">Naalaikku</span> <mark>meeting link</mark> <span lang="ta-Latn">anuppa mudiyumaa?</span>',
+    note: 'The sounds are the same. Writing Tamil in Latin letters introduces spelling variations that complicate evaluation.',
+  },
+  {
+    label: 'English',
+    text: 'Can you send the <mark>meeting link</mark> tomorrow?',
+    note: 'Translation preserves the request but loses the language switch. A transcript should preserve what the caller said.',
+  },
+];
+
+function transcriptExample() {
+  return `<div class="transcript">
+    <p class="sample-label">Illustrative example</p>
+    <div aria-live="polite" aria-atomic="true">
+      <p class="utterance">${transcriptViews[0].text}</p>
+      <p class="explanation">${transcriptViews[0].note}</p>
+    </div>
+    <div class="versions" role="group" aria-label="Compare the sentence">
+      ${transcriptViews.map((view, i) => `<button data-version="${i}" aria-pressed="${i === 0}">${view.label}</button>`).join('')}
+    </div>
+  </div>`;
+}
+
+const copyLink = $('.copy-case');
+copyLink.addEventListener('click', async () => {
+  const href = caseURL(projectDialog.dataset.id).href;
+  try {
+    await navigator.clipboard.writeText(href);
+    copyLink.textContent = 'Copied';
+  } catch {
+    const input = $('.case-url');
+    input.value = href;
+    input.hidden = false;
+    input.select();
+  }
+});
+
+const incoming = projects.find(item => item.id === new URL(location.href).searchParams.get('project'));
+if (incoming) {
+  const opener = $(`[data-project="${incoming.id}"]`, grid);
+  opener.scrollIntoView({ behavior: 'instant', block: 'center' });
+  renderProjectDetails(incoming);
+  openDialog(projectDialog, opener);
+}
+
 function renderProjectDetails(project) {
+  if (!projectDialog.open) returnHash = location.hash;
+  projectDialog.dataset.id = project.id;
+  copyLink.textContent = 'Copy link';
+  $('.case-url').hidden = true;
+  history.replaceState(history.state, '', caseURL(project.id));
   const index = projects.indexOf(project);
   const previous = projects[(index + projects.length - 1) % projects.length];
   const next = projects[(index + 1) % projects.length];
   $('#dialog-position').textContent = `${project.number} / 0${projects.length}`;
   $('#project-dialog-content').innerHTML = `
-    <div class="dialog-cover project-visual visual-${visualClasses[project.id]}" aria-hidden="true">${artwork[project.id]}</div>
     <div class="dialog-hero">
-      <p class="project-category">${escapeHtml(titleCase(project.category))}</p>
-      <h2 id="project-dialog-title" tabindex="-1">${escapeHtml(project.name)}</h2>
+      <header class="case-heading">
+        <div>
+          <p class="project-category">${escapeHtml(project.category)}</p>
+          <h2 id="project-dialog-title" tabindex="-1">${escapeHtml(project.name)}</h2>
+        </div>
+
+      </header>
       <p class="dialog-description">${escapeHtml(project.description)}</p>
+      ${project.id === 'stt-tamil' ? transcriptExample() : ''}
       <dl class="dialog-meta"><div><dt>Context</dt><dd>${escapeHtml(project.context)}</dd></div><div><dt>My focus</dt><dd>${escapeHtml(project.role)}</dd></div></dl>
     </div>
     <section class="case-section"><h3>The problem</h3><p>${escapeHtml(project.challenge)}</p></section>
@@ -91,7 +185,7 @@ function renderProjectDetails(project) {
     <nav class="case-navigation" aria-label="Browse case studies"><button data-case="${previous.id}" aria-label="Previous project, ${escapeHtml(previous.name)}"><span>← Previous</span><strong>${escapeHtml(previous.name)}</strong></button><button data-case="${next.id}" aria-label="Next project, ${escapeHtml(next.name)}"><span>Next →</span><strong>${escapeHtml(next.name)}</strong></button></nav>`;
 }
 
-grid.addEventListener('click', event => {
+$('main').addEventListener('click', event => {
   const trigger = event.target.closest('[data-project]');
   if (!trigger) return;
   const project = projects.find(item => item.id === trigger.dataset.project);
@@ -101,6 +195,14 @@ grid.addEventListener('click', event => {
 });
 
 projectDialog.addEventListener('click', event => {
+  const version = event.target.closest('[data-version]');
+  if (version) {
+    const view = transcriptViews[Number(version.dataset.version)];
+    $$('.versions button').forEach(item => item.setAttribute('aria-pressed', String(item === version)));
+    $('.utterance').innerHTML = view.text;
+    $('.explanation').textContent = view.note;
+    return;
+  }
   const trigger = event.target.closest('[data-case]');
   if (!trigger) return;
   const project = projects.find(item => item.id === trigger.dataset.case);
@@ -140,7 +242,7 @@ function syncThemeButton() {
   const dark = document.documentElement.dataset.theme === 'dark';
   themeButton.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
   themeButton.innerHTML = icon(dark ? 'sun' : 'moon');
-  $('meta[name="theme-color"]').content = dark ? '#0e0f0d' : '#fafaf8';
+  $('meta[name="theme-color"]').content = dark ? '#090a10' : '#f7f7fe';
 }
 syncThemeButton();
 themeButton.addEventListener('click', () => {
@@ -189,9 +291,9 @@ const navObserver = new IntersectionObserver(entries => {
     });
   });
 }, { rootMargin: '-15% 0px -65% 0px', threshold: 0 });
-$$('main section[id]').forEach(section => navObserver.observe(section));
+$$('main section[id], #about').forEach(section => navObserver.observe(section));
 
-// A small Canvas 2D point-cloud study. No network, AI inference, or WebGL.
+// A parametric 3D projection drawn with Canvas 2D. No network, AI inference, or WebGL.
 // Stop rendering offscreen / in hidden tabs, respect reduced motion, and provide
 // a pause button. DPR and frame rate are capped to keep mobile work bounded.
 function createNeuralField() {
@@ -201,18 +303,29 @@ function createNeuralField() {
   const stage = canvas.parentElement;
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const button = $('.animation-toggle');
+  // Each strand has matching samples in all three shapes so interrupted
+  // transitions can continue from the last displayed geometry.
+  const strands = 44, steps = 168;
+  const tau = Math.PI * 2;
+  const { sin, cos } = Math;
   const points = [];
-  const count = 1800;
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  for (let index = 0; index < count; index++) {
-    const y = 1 - (index / (count - 1)) * 2;
-    const radius = Math.sqrt(1 - y * y);
-    const theta = goldenAngle * index;
-    const x = Math.cos(theta) * radius;
-    const z = Math.sin(theta) * radius;
-    const distortion = 1 + .105 * Math.sin(y * 6 + theta * .09);
-    points.push({ x: x * distortion, y, z: z * distortion, currentX: x * distortion, currentY: y, currentZ: z * distortion, index, size: index % 11 === 0 ? 1.6 : .9 });
+  for (let i = 0; i < strands; i++) {
+    const phase = tau * i / strands;
+    for (let j = 0; j <= steps; j++) {
+      const t = tau * j / steps;
+      const tube = phase + t * 3;
+      const r = .66 + .28 * cos(3 * t) + .186 * cos(tube);
+      const iris = .62 + .29 * cos(phase) + .078 * sin(9*t + phase);
+      const language = [r * cos(2*t), r * sin(2*t), .4 * sin(3*t) + .19 * sin(tube)];
+      points.push({
+        language, current: [...language], start: [...language],
+        vision: [iris*cos(t), iris*sin(t), .32*sin(phase) + .14*cos(5*t)],
+        voice: [(j / steps - .5) * 2.36, 0, .3 * cos(phase)],
+        t, phase, envelope: sin(t/2), first: j === 0,
+      });
+    }
   }
+  let transitionStart = -Infinity;
   let width = 0;
   let height = 0;
   let animationId = 0;
@@ -230,72 +343,56 @@ function createNeuralField() {
     button.innerHTML = icon(paused ? 'play' : 'pause');
   }
 
-  function render(timestamp = 0, force = false) {
-    if (!force && timestamp - lastFrame < 32) return;
+  function render(timestamp = performance.now(), force = false) {
+    if (!force && timestamp - lastFrame < 30) return;
+    const delta = Math.min(50, Math.max(0, timestamp - lastFrame));
     lastFrame = timestamp;
+    if (!paused) angle += delta * .00042;
+    const progress = paused ? 1 : Math.min(1, Math.max(0, (timestamp - transitionStart) / 580));
+    const mix = progress * progress * (3 - 2 * progress);
     context.clearRect(0, 0, width, height);
     const light = document.documentElement.dataset.theme === 'light';
-    const radius = Math.min(width * .365, height * .405);
-    smoothPointer.x += (pointer.x - smoothPointer.x) * .045;
-    smoothPointer.y += (pointer.y - smoothPointer.y) * .045;
-    const a = (field === 'language' ? angle : field === 'vision' ? .35 + Math.sin(angle * .3) * .12 : .02) + smoothPointer.x * .28;
-    const tilt = (field === 'vision' ? .2 : field === 'voice' ? 0 : -.22) + smoothPointer.y * .2;
-    const cosA = Math.cos(a), sinA = Math.sin(a), cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
-    const projected = points.map(point => {
-      let targetX = point.x, targetY = point.y, targetZ = point.z;
-      if (field === 'voice') {
-        const column = point.index % 150;
-        const band = Math.floor(point.index / 150);
-        const position = column / 149;
-        const envelope = Math.sin(position * Math.PI) ** .8;
-        targetX = (position - .5) * 2.65;
-        targetY = Math.sin(position * Math.PI * 4 + angle * 3 + band * .07) * envelope * .55 + (band / 11 - .5) * .26;
-        targetZ = (band / 11 - .5) * .35;
-      } else if (field === 'vision') {
-        const column = point.index % 45;
-        const row = Math.floor(point.index / 45);
-        targetX = (column / 44 - .5) * 2.15;
-        targetY = (row / 39 - .5) * 1.75;
-        const distance = Math.hypot(targetX, targetY);
-        targetZ = Math.cos(distance * 4.5 - angle * .7) * .22 + Math.exp(-distance * distance * 3) * .48;
-      }
-      const blend = paused ? 1 : .075;
-      point.currentX += (targetX - point.currentX) * blend;
-      point.currentY += (targetY - point.currentY) * blend;
-      point.currentZ += (targetZ - point.currentZ) * blend;
-      const rx = point.currentX * cosA - point.currentZ * sinA;
-      const rz = point.currentX * sinA + point.currentZ * cosA;
-      const ry = point.currentY * cosTilt - rz * sinTilt;
-      const z = point.currentY * sinTilt + rz * cosTilt;
-      const perspective = 3.8 / (3.8 - z * .33);
-      return { x: width / 2 + rx * radius * perspective, y: height / 2 + ry * radius * perspective, z, size: point.size * perspective };
-    }).sort((left, right) => left.z - right.z);
-
-    projected.forEach(point => {
-      const depth = (point.z + 1.15) / 2.3;
-      const alpha = .14 + depth * .7;
-      const rgb = field === 'voice' ? (light ? '126, 76, 31' : '234, 187, 139') : field === 'vision' ? (light ? '50, 94, 122' : '161, 208, 233') : (light ? '66, 95, 37' : `${Math.round(150 + depth * 65)}, ${Math.round(172 + depth * 65)}, ${Math.round(107 + depth * 37)}`);
-      context.fillStyle = `rgba(${rgb}, ${alpha})`;
-      context.beginPath();
-      context.arc(point.x, point.y, point.size * (.6 + depth * .55), 0, Math.PI * 2);
-      context.fill();
-    });
-
-    // Sparse connections at the front add structure without an expensive mesh.
-    const foreground = projected.filter(point => point.z > .55);
-    context.strokeStyle = light ? 'rgba(66,95,37,.11)' : 'rgba(209,238,156,.13)';
-    context.lineWidth = .6;
-    for (let index = 0; index < foreground.length - 1; index += 8) {
-      const point = foreground[index];
-      const next = foreground[index + 1];
-      if (Math.hypot(point.x - next.x, point.y - next.y) < radius * .32) {
-        context.beginPath();
-        context.moveTo(point.x, point.y);
-        context.lineTo(next.x, next.y);
-        context.stroke();
-      }
+    const radius = Math.min(width * .39, height * .399);
+    const follow = 1 - Math.exp(-delta / 140);
+    if (!paused) {
+      smoothPointer.x += (pointer.x - smoothPointer.x) * follow;
+      smoothPointer.y += (pointer.y - smoothPointer.y) * follow;
     }
-    if (!paused) angle += .004;
+    const yaw = .32*sin(angle) + smoothPointer.x * .85;
+    const tilt = .29*cos(angle) - smoothPointer.y * .75;
+    const ca = cos(yaw), sa = sin(yaw), cb = cos(tilt), sb = sin(tilt);
+    const layers = Array.from({length: 24}, () => new Path2D());
+    let px, py;
+    for (const point of points) {
+      if (field === 'voice') {
+        const { t, phase, envelope } = point;
+        point.voice[1] = envelope * (.5*sin(2*t + angle*3 + .7*sin(phase)) + .26*sin(phase+t*3));
+      }
+      const target = point[field];
+      for (let k = 0; k < 3; k++) point.current[k] = point.start[k]*(1-mix) + target[k]*mix;
+      const [x,y,z] = point.current;
+      const rz = x*sa + z*ca;
+      const depth = y*sb + rz*cb;
+      const scale = radius / (1 - depth*.19);
+      const u = width/2 + (x*ca - z*sa)*scale;
+      const v = height/2 + (y*cb - rz*sb)*scale;
+      if (!point.first) {
+        const layer = layers[Math.min(23, Math.max(0, Math.floor(12 + depth*15)))];
+        layer.moveTo(px,py);
+        layer.lineTo(u,v);
+      }
+      px = u;
+      py = v;
+    }
+    context.lineCap = 'round';
+    layers.forEach((path, i) => {
+      const depth = i/23;
+      context.lineWidth = .55 + depth * .85;
+      context.strokeStyle = light
+        ? `hsla(${254-35*depth},82%,${68-depth*40}%,${.23+.65*depth})`
+        : `hsla(${258-48*depth},100%,${55+depth*37}%,${.25+.74*depth})`;
+      context.stroke(path);
+    });
   }
 
   function tick(timestamp) {
@@ -304,8 +401,8 @@ function createNeuralField() {
   }
   function updateAnimation() {
     cancelAnimationFrame(animationId);
-    render(0, true);
-    if (!paused && visible && !document.hidden) animationId = requestAnimationFrame(tick);
+    render(performance.now(), true);
+    if (!paused && visible && !document.hidden && !projectDialog.open) animationId = requestAnimationFrame(tick);
   }
   function resize() {
     width = stage.clientWidth;
@@ -314,11 +411,12 @@ function createNeuralField() {
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    render(0, true);
+    render(performance.now(), true);
   }
 
+  new MutationObserver(updateAnimation).observe(projectDialog, { attributes:true, attributeFilter:['open'] });
   new ResizeObserver(resize).observe(stage);
-  new MutationObserver(() => render(0, true)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(() => render(performance.now(), true)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
     updateAnimation();
@@ -331,16 +429,20 @@ function createNeuralField() {
   stage.addEventListener('pointerleave', () => { pointer = { x: 0, y: 0 }; });
   button.addEventListener('click', () => { paused = !paused; syncButton(); updateAnimation(); });
   const fieldCopy = {
-    voice: { title: 'Voice', note: 'From sound to understanding.' },
-    vision: { title: 'Vision', note: 'From pixels to perspective.' },
-    language: { title: 'Language', note: 'From context to meaning.' },
+    voice: { title: 'Voice', note: 'AI Mentor', id: 'ai-mentor' },
+    vision: { title: 'Vision', note: 'AI Tutor', id: 'ai-tutor' },
+    language: { title: 'Language', note: 'Tamil STT', id: 'stt-tamil' },
   };
   $$('[data-field]').forEach(control => {
     control.addEventListener('click', () => {
+      if (field === control.dataset.field) return;
+      for (const point of points) point.start = [...point.current];
+      transitionStart = performance.now();
       field = control.dataset.field;
       const copy = fieldCopy[field];
       $('#field-title').textContent = copy.title;
       $('#field-note').textContent = copy.note;
+      $('.field-project').dataset.project = copy.id;
       $('.neural-art').dataset.field = field;
       canvas.dataset.field = field;
       $$('[data-field]', $('.field-controls')).forEach(item => {

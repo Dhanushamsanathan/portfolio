@@ -41,15 +41,14 @@ sourceUrl: null,
 
 Only valid HTTPS URLs produce external actions. A `null` value omits the action. The case study itself works without a live URL. Do not put internal service URLs or private repository links into this file: it is shipped to visitors.
 
-Edit the resume, experience, services, education, and other page copy in `index.html`. Replace `public/Dhanush-Resume.pdf` to update the downloadable resume. The contact form constructs an email draft using `mailto:`; it has no server, stores no submitted brief, and does not claim to send a message.
+Edit the resume, experience, services, education, and other page copy in `index.html`. Replace `public/Dhanush-Resume.pdf` to update the downloadable resume. The email action opens a draft in the visitor’s mail client.
 
 ## Design and interaction
 
-- Bento-grid layout: rounded tiles of mixed sizes for the intro, the hero artwork, stats, projects, services, experience, and contact.
-- Near-black and lime, with an optional light theme. Manrope for the main typography; IBM Plex Mono and Instrument Serif are used only inside the artwork. Fonts are self-hosted, with their OFL licenses under `public/fonts/`.
-- An interactive voice, vision, and language point-cloud study in the hero, rendered with Canvas 2D. It is a generative illustration, not a live AI demo. Animation pauses outside the viewport, in hidden tabs, or when requested. Reduced-motion preferences are respected.
-- Original HTML/SVG system sketches for each project. They illustrate the engineering themes and are not product screenshots.
-- Native case-study dialogs with keyboard dismissal, focus restoration, and previous/next navigation.
+- The interactive hero draws three projected shapes with Canvas 2D. Each mode links to a related project. Animation pauses when hidden, offscreen, or covered by a case study. It starts paused for reduced motion.
+- Manrope, IBM Plex Mono and Instrument Serif are self-hosted with their licenses in `public/fonts/`.
+- Each case study can be shared through a URL such as `/?project=stt-tamil`. Native dialogs support keyboard dismissal, focus restoration and previous/next navigation.
+- AI Mentor uses scripted answers and feedback. The Tamil STT sentence illustrates language switching. Neither example makes an inference request.
 - Responsive navigation, copy-email feedback, and resume downloads.
 - Core introduction, experience, contact links, and resume remain available without JavaScript.
 

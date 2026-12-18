@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0e0f0d" />
+    <meta name="theme-color" content="#090a10" />
     <meta name="description" content="Dhanush Amsanathan — AI/ML engineer and freelance developer in Chennai. Building voice AI, intelligent learning products, conversational analytics, and Tamil speech recognition." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Dhanush Amsanathan — AI/ML Engineer & Developer" />
@@ -61,7 +61,7 @@
 
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="#home" aria-label="Dhanush Amsanathan, home">dhanush<span>.</span></a>
+        <a class="brand" href="#home" aria-label="Dhanush Amsanathan, home">DA<span>✳</span></a>
         <nav class="desktop-nav" aria-label="Main navigation">
           <a href="#work">Work</a>
           <a href="#services">Services</a>
@@ -86,54 +86,66 @@
     <main id="main" class="container">
       <section class="bento hero-bento" id="home" aria-labelledby="hero-title">
         <div class="tile tile-intro">
-          <p class="badge"><span class="status-dot"></span> Available for freelance projects</p>
-          <h1 id="hero-title">Hi, I’m Dhanush.<br /><span class="muted">I build AI that works in the real world.</span></h1>
-          <p class="hero-description">AI/ML engineer and freelance developer. I turn voice, vision, and language models into products people actually use.</p>
+          <h1 id="hero-title">Dhanush<br /><em>Amsanathan</em></h1>
+          <p class="hero-description">I’m an ML engineer in Chennai. I build voice agents, tutors that see your work, and speech recognition for conversations in Tamil and English.</p>
           <div class="hero-cta">
             <a class="button button-primary" href="#work">View my work <svg class="icon"><use href="#i-arrow" /></svg></a>
             <a class="button button-ghost" href="/Dhanush-Resume.pdf" download>Résumé <svg class="icon"><use href="#i-download" /></svg></a>
           </div>
         </div>
         <figure class="tile tile-art neural-art" aria-label="An interactive generative study of voice, vision, and language">
-          <figcaption class="art-caption"><span id="field-title">Language</span><span id="field-note" class="muted">From context to meaning.</span></figcaption>
+          <figcaption class="art-caption"><span class="visually-hidden" id="field-title">Language</span><button class="field-project js-only" data-project="stt-tamil"><span id="field-note">Tamil STT</span><svg class="icon" aria-hidden="true"><use href="#i-up-right"/></svg></button></figcaption>
           <div class="art-stage"><canvas id="neural-canvas" aria-hidden="true"></canvas></div>
           <div class="art-controls">
             <div class="field-controls js-only" role="group" aria-label="Explore AI disciplines"><button data-field="voice" aria-pressed="false"><svg class="icon"><use href="#i-signal" /></svg>Voice</button><button data-field="vision" aria-pressed="false"><svg class="icon"><use href="#i-eye" /></svg>Vision</button><button class="is-active" data-field="language" aria-pressed="true"><svg class="icon"><use href="#i-star" /></svg>Language</button></div>
             <button class="animation-toggle icon-button js-only" aria-label="Pause animation" aria-pressed="false"><svg class="icon"><use href="#i-pause" /></svg></button>
           </div>
         </figure>
-        <div class="tile tile-stat tile-count"><strong>40+</strong><span>Freelance projects shipped, idea to delivery</span></div>
+        <div class="credentials">
+        <div class="tile tile-stat tile-count"><strong>40+</strong><span>Freelance projects delivered</span></div>
         <div class="tile tile-stat tile-location"><svg class="icon tile-icon" aria-hidden="true"><use href="#i-pin" /></svg><strong>Chennai, IN</strong><span><span data-local-time>IST</span> · Open to remote</span></div>
-        <div class="tile tile-stat tile-award"><svg class="icon tile-icon" aria-hidden="true"><use href="#i-star" /></svg><strong>Young Talent of the Year</strong><span>Recognized at LMES Academy</span></div>
+        <div class="tile tile-stat tile-award"><svg class="icon tile-icon" aria-hidden="true"><use href="#i-star" /></svg><strong>Top Performer</strong><span>Award · LMES Academy</span></div>
         <div class="tile tile-social">
           <a href="https://github.com/Dhanushamsanathan" target="_blank" rel="noopener noreferrer">GitHub <svg class="icon"><use href="#i-up-right" /></svg></a>
           <a href="https://www.linkedin.com/in/dhanush-amsanathan-56522823a/" target="_blank" rel="noopener noreferrer">LinkedIn <svg class="icon"><use href="#i-up-right" /></svg></a>
+        </div>
         </div>
       </section>
 
       <section class="section" id="work" aria-labelledby="work-title">
         <div class="section-head">
           <h2 id="work-title">Selected work</h2>
-          <p>Systems I’ve built across real-time AI, learning, and language.</p>
+          <p>5 case studies</p>
         </div>
-        <div class="bento work-bento" id="projects-grid"></div>
+        <div class="work-index" id="projects-grid"></div>
         <noscript><div class="tile noscript-projects"><h3>AI Mentor · AI Tutor · AI Analysis · Voice Call Bot · Tamil STT</h3><p>My selected work spans voice roleplay, camera-aware learning, conversation intelligence, phone agents, and Tamil speech recognition. Enable JavaScript to explore the case studies, or download my résumé.</p></div></noscript>
       </section>
 
       <section class="section" id="services" aria-labelledby="services-title">
         <div class="section-head">
           <h2 id="services-title">How I can help</h2>
-          <p>From the first prototype to a deployed product.</p>
+          <a href="#contact">Discuss a project ↗</a>
         </div>
-        <div class="bento services-bento">
-          <article class="tile service service-wide"><span class="service-icon" aria-hidden="true"><svg class="icon"><use href="#i-star" /></svg></span><h3>AI products & agents</h3><p>LLM-powered applications, conversational agents, and RAG systems connected to your product and your data.</p></article>
-          <article class="tile service"><span class="service-icon" aria-hidden="true"><svg class="icon"><use href="#i-mic" /></svg></span><h3>Voice & multimodal AI</h3><p>Real-time voice, speech recognition, and camera-aware apps that handle interruptions gracefully.</p></article>
-          <article class="tile service"><span class="service-icon" aria-hidden="true"><svg class="icon"><use href="#i-code" /></svg></span><h3>Full-stack development</h3><p>Web interfaces, APIs, databases, and integrations, with a clear handover.</p></article>
-          <article class="tile service service-wide"><span class="service-icon" aria-hidden="true"><svg class="icon"><use href="#i-chart" /></svg></span><h3>ML pipelines & optimization</h3><p>Dataset prep, fine-tuning, evaluation, and inference — plus model routing, prompt caching, and token optimization to lower cost.</p></article>
+        <div class="services-grid">
+          <article class="service">
+            <h3>AI agents</h3>
+            <p>Connect an assistant to your documents and APIs so it can answer questions and take action in your app.</p>
+          </article>
+          <article class="service">
+            <h3>Voice &amp; vision</h3>
+            <p>Build phone agents that handle interruptions or tutors that respond to what a camera sees.</p>
+          </article>
+          <article class="service">
+            <h3>Full-stack apps</h3>
+            <p>Take a prototype into production with a web interface, backend APIs, a database and handover notes.</p>
+          </article>
+          <article class="service">
+            <h3>ML Engineer</h3>
+            <p>Prepare training data, fine-tune models and measure how changes affect accuracy, latency and cost.</p>
+          </article>
           <div class="tile tile-stack">
             <p class="tile-label">Tools of the trade</p>
-            <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>Python</span><span>PyTorch</span><span>Hugging Face</span><span>Gemini</span><span>Pipecat</span><span>Nuxt / Vue</span><span>FastAPI</span><span>MySQL</span><span>Redis</span><span>Docker</span><span>Python</span><span>PyTorch</span><span>Hugging Face</span><span>Gemini</span><span>Pipecat</span><span>Nuxt / Vue</span><span>FastAPI</span><span>MySQL</span><span>Redis</span><span>Docker</span></div></div>
-            <p class="visually-hidden">Python, PyTorch, Hugging Face, Gemini, Pipecat, Nuxt / Vue, FastAPI, MySQL, Redis, Docker</p>
+            <p class="tool-list">Python, PyTorch, Hugging Face, Gemini, Pipecat, Nuxt, Vue, FastAPI, MySQL, Redis and Docker</p>
           </div>
         </div>
       </section>
@@ -144,7 +156,7 @@
           <ol class="timeline">
             <li class="experience-item">
               <span class="experience-date">May 2025 — Present</span>
-              <h3>Junior ML Engineer <span class="muted">· LMES Academy</span></h3>
+              <h3>AI/ML Engineer <span class="muted">· LMES Academy</span></h3>
               <p class="experience-role">Project Lead & Product Manager, AI Mentor</p>
               <p>Building voice roleplay, AI evaluation, multimodal analysis, and automated reporting — from model integration to product delivery.</p>
             </li>
@@ -161,22 +173,22 @@
           </ol>
         </div>
         <div class="tile tile-about" id="about" aria-labelledby="about-title">
-          <div class="monogram" aria-hidden="true">da<svg viewBox="0 0 300 300"><ellipse cx="150" cy="150" rx="142" ry="78" transform="rotate(-38 150 150)" /><circle cx="266" cy="67" r="7" /></svg></div>
-          <h2 id="about-title">About</h2>
-          <p>I enjoy the part where an ambitious idea becomes something people can use — teaching software to listen, understand, and respond.</p>
-          <dl class="facts">
-            <div><dt>Education</dt><dd>B.Tech. AI & Data Science, KCG College of Technology · 2021–25</dd></div>
-            <div><dt>Certified</dt><dd>Dataiku ML Practitioner · Dataiku Developer</dd></div>
-          </dl>
+          <h2 id="about-title">About me</h2>
+          <div class="bio">
+            <p class="bio-lead">I’m Dhanush, an ML engineer in Chennai. I build tools that help people learn by doing.</p>
+            <p>At LMES Academy, I lead development of AI Mentor, where sales teams rehearse conversations and get feedback on each stage of a call. I also built a STEM tutor that uses a camera to check a student’s paper rotocopter before explaining the next fold.</p>
+            <p>My speech research starts with a familiar detail of everyday conversation in Chennai. People switch between Tamil and English in the same sentence. I adapt Whisper to transcribe both languages as they’re spoken.</p>
+            <div class="education"><span>Education · 2021–25</span>B.Tech. in AI &amp; Data Science<br />KCG College of Technology</div>
+          </div>
         </div>
       </section>
 
       <section class="section" id="contact" aria-labelledby="contact-title">
         <div class="tile tile-contact">
-          <h2 id="contact-title">Have something in mind?</h2>
-          <p>An AI product, a better workflow, or an idea you can’t stop thinking about. Let’s talk.</p>
+          <h2 id="contact-title">Let’s work together.</h2>
+          <p>Tell me what you’re building and where you need help.</p>
           <div class="contact-actions">
-            <a class="button button-primary" href="mailto:dhanushamsanathan@gmail.com?subject=Let%E2%80%99s%20build%20something">Start a conversation <svg class="icon"><use href="#i-up-right" /></svg></a>
+            <a class="button button-primary" href="mailto:dhanushamsanathan@gmail.com?subject=Let%E2%80%99s%20build%20something">Email me <svg class="icon"><use href="#i-up-right" /></svg></a>
             <div class="email-row"><a href="mailto:dhanushamsanathan@gmail.com">dhanushamsanathan@gmail.com</a><button class="copy-email icon-button js-only" aria-label="Copy email address" title="Copy email address"><svg class="icon"><use href="#i-copy" /></svg></button></div>
           </div>
         </div>
@@ -194,7 +206,7 @@
       </div>
     </footer>
 
-    <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title"><div class="dialog-topbar"><span id="dialog-position">01 / 05</span><button class="dialog-close icon-button" aria-label="Close project details"><svg class="icon"><use href="#i-close" /></svg></button></div><div id="project-dialog-content"></div></dialog>
+    <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title"><div class="dialog-topbar"><span>Case study &nbsp; <span id="dialog-position">01 / 05</span></span><button class="copy-case" aria-live="polite">Copy link</button><input class="case-url" aria-label="Case study link" readonly hidden /><button class="dialog-close icon-button" aria-label="Close project details"><svg class="icon"><use href="#i-close" /></svg></button></div><div id="project-dialog-content"></div></dialog>
     <div class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

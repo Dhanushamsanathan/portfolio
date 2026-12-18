@@ -31,7 +31,9 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await check('Homepage content and local fonts', async () => {
     assert.match(await page.title(), /Dhanush Amsanathan/);
+    assert.equal(await page.locator('.service h3').last().innerText(), 'ML Engineer');
     assert.equal(await page.locator('h1').count(), 1);
+    assert.equal(await page.locator(".tile-award strong").innerText(), "Top Performer");
     assert.equal(await page.locator('.project-card').count(), 5);
     assert.equal(await page.evaluate(() => document.fonts.check('500 20px Manrope')), true);
   });
@@ -48,12 +50,46 @@ try {
     assert.notEqual(initial, await page.locator('#neural-canvas').evaluate(canvas => canvas.toDataURL()));
     await page.getByRole('button', { name: 'Language', exact: true }).click();
   });
+  await check('Hero examples and shareable transcript', async () => {
+    const field = page.locator('.field-project');
+    for (const [mode, name] of [['Voice', 'AI Mentor'], ['Vision', 'AI Tutor'], ['Language', 'Tamil STT']]) {
+      await page.getByRole('button', {name:mode, exact:true}).click();
+      await field.click();
+      assert.equal(await page.locator('#project-dialog-title').innerText(), name);
+      if (name !== 'Tamil STT') await page.keyboard.press('Escape');
+    }
+    await page.getByRole('button', {name:'English', exact:true}).click();
+    assert.match(await page.locator('.utterance').innerText(), /tomorrow/);
+    await page.getByRole('button', {name:'Romanized'}).click();
+    assert.match(await page.locator('.utterance').innerText(), /Naalaikku/);
+    await page.locator('.copy-case').click();
+    await page.getByText('Copied', {exact:true}).waitFor({timeout:3000});
+    const shared = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(new URL(shared).searchParams.get('project'), 'stt-tamil');
+    await page.keyboard.press('Escape');
+    const reader = await context.newPage();
+    try {
+      await reader.goto(shared);
+      assert.equal(await reader.locator('dialog[open] h2').innerText(), 'Tamil STT');
+      await reader.keyboard.press('Escape');
+      await reader.waitForURL(url => !url.searchParams.has('project'));
+    } finally { await reader.close(); }
+  });
   await check('Animation toggle plays and pauses', async () => {
     await page.getByRole('button', { name: 'Play animation', exact: true }).click();
     await page.getByRole('button', { name: 'Pause animation', exact: true }).click();
     assert.equal(await page.getByRole('button', { name: 'Play animation', exact: true }).count(), 1);
   });
 
+  await check('Practice choices give distinct feedback', async () => {
+    const notes = new Set();
+    for (const choice of await page.locator('[data-reply]').all()) {
+      await choice.click();
+      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+      notes.add(await page.locator('.coach').textContent());
+    }
+    assert.equal(notes.size, 3);
+  });
   await check('All five case studies open, close, and restore focus', async () => {
     for (const name of ['AI Mentor', 'AI Tutor', 'AI Analysis', 'Voice Call Bot', 'Tamil STT']) {
       const trigger = page.getByRole('button', { name: `Explore ${name}`, exact: true });
@@ -89,6 +125,9 @@ try {
     await page.screenshot({ path: 'test-results/desktop-light.png', fullPage: true });
   });
   await a11y('Light theme WCAG A/AA scan');
+  await page.setViewportSize({ width: 889, height: 753 });
+  await page.locator('#work').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  await page.screenshot({ path: 'test-results/work-light.png' });
   await page.getByRole('button', { name: 'Switch to dark theme', exact: true }).click();
 
   await check('Email copy writes the correct address', async () => {
@@ -108,17 +147,29 @@ try {
     assert.deepEqual(missing, []);
   });
 
-  for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+  for (const width of [360, 390, 662, 768, 889, 1024, 1440, 1920]) {
     await check(`No horizontal overflow at ${width}px`, async () => {
       await page.setViewportSize({ width, height: width < 500 ? 844 : 1000 });
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(120);
       const layout = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, overflow: [...document.querySelectorAll('main *,header,footer')].filter(el => getComputedStyle(el).position !== 'absolute' && el.getBoundingClientRect().right > innerWidth + 1).slice(0, 10).map(el => el.className) }));
       assert.ok(layout.document <= width, JSON.stringify(layout));
+      if (width === 889) for (const id of ["about", "work"]) await page.locator("#" + id).screenshot({ path: "test-results/" + id + "-tablet.png" });
+      if (width === 662) for (const id of ["work", "services"]) await page.locator("#" + id).screenshot({ path: "test-results/" + id + ".png" });
       if ([390, 768].includes(width)) await page.screenshot({ path: `test-results/${width === 390 ? 'mobile' : 'tablet'}.png`, fullPage: true });
       if (width === 390) await page.screenshot({ path: 'test-results/mobile-hero.png' });
     });
   }
+
+  await check('Tamil STT at the annotated viewport', async () => {
+    await page.setViewportSize({ width: 662, height: 753 });
+    await page.getByRole('button', { name: 'Explore Tamil STT' }).click();
+    const dialog = page.locator('#project-dialog');
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollTop === 0));
+    await page.screenshot({ path: 'test-results/tamil-case.png' });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.scrollTo(0, 0));
+  });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await check('Mobile navigation opens, selects a section, and closes', async () => {
@@ -158,8 +209,11 @@ try {
   const social = await context.newPage();
   await social.setViewportSize({ width: 1200, height: 630 });
   await social.goto(baseURL, { waitUntil: 'networkidle' });
-  await social.setContent(`<html><head><style>@font-face{font-family:Manrope;src:url('${baseURL}/fonts/manrope-latin.woff2')}*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#0e0f0d;color:#ededea;font-family:Manrope,sans-serif;padding:72px 80px;display:flex;flex-direction:column;justify-content:space-between}.brand{font-size:30px;font-weight:700;letter-spacing:-1px}.brand span{color:#c8f27a}h1{font-size:76px;font-weight:600;letter-spacing:-3px;line-height:1.05;margin:0}h1 span{color:#9b9e96}.foot{display:flex;justify-content:space-between;font-size:20px;color:#9b9e96}</style></head><body><div class="brand">dhanush<span>.</span></div><h1>Hi, I’m Dhanush.<br><span>I build AI that works<br>in the real world.</span></h1><div class="foot"><span>AI/ML Engineer & Freelance Developer</span><span>Chennai, India</span></div></body></html>`);
+  await social.emulateMedia({ reducedMotion: 'reduce' });
+  await social.evaluate(() => document.documentElement.dataset.theme = 'dark');
+  await social.addStyleTag({ content: '.site-header, .credentials, .art-controls, .art-caption, .hero-cta, main>.section, footer {display:none!important} #home{height:630px;padding:0}.art-stage{inset:0}.hero-description{font-size:22px}' });
   await social.evaluate(() => document.fonts.ready);
+  await social.waitForFunction(() => document.querySelector('#neural-canvas').height >= 630);
   await social.screenshot({ path: 'test-results/social-preview.png' });
   await social.close();
 
