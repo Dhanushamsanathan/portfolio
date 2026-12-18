@@ -44,9 +44,10 @@ try {
   await check('Hero disciplines change the artwork without enabling motion', async () => {
     assert.equal(await page.getByRole('button', { name: 'Play animation', exact: true }).count(), 1);
     const initial = await page.locator('#neural-canvas').evaluate(canvas => canvas.toDataURL());
-    await page.getByRole('button', { name: 'Voice', exact: true }).click();
+    assert.equal(await page.locator('.field-project').getAttribute('data-project'), 'ai-mentor');
     assert.equal(await page.locator('#field-title').innerText(), 'Voice');
     assert.equal(await page.getByRole('button', { name: 'Voice', exact: true }).getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Vision', exact: true }).click();
     assert.notEqual(initial, await page.locator('#neural-canvas').evaluate(canvas => canvas.toDataURL()));
     await page.getByRole('button', { name: 'Language', exact: true }).click();
   });

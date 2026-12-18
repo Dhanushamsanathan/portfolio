@@ -332,7 +332,7 @@ function createNeuralField() {
   let paused = motionPreference.matches;
   let visible = true;
   let angle = .7;
-  let field = 'language';
+  let field = $('.field-controls [aria-pressed="true"]').dataset.field;
   let pointer = { x: 0, y: 0 };
   let smoothPointer = { x: 0, y: 0 };
   let lastFrame = 0;
